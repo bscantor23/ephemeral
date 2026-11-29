@@ -32,3 +32,19 @@ Future<List<String>> computeSafetyNumber(Uint8List signPubA, Uint8List signPubB)
 }
 
 String safetyNumberQrPayload(List<String> groups) => 'ephemeral-sn:v1:${groups.join()}';
+
+/// Extrae los 60 dígitos de un safety number escrito a mano (con o sin
+/// espacios) o leído de un QR. Devuelve null si no tiene el formato.
+String? parseSafetyNumber(String input) {
+  var s = input.trim();
+  const prefix = 'ephemeral-sn:v1:';
+  if (s.startsWith(prefix)) s = s.substring(prefix.length);
+  final digits = s.replaceAll(RegExp(r'[\s-]'), '');
+  return RegExp(r'^\d{60}$').hasMatch(digits) ? digits : null;
+}
+
+/// Compara un safety number recibido por otro canal con el calculado.
+bool safetyNumberMatches(List<String> groups, String input) {
+  final parsed = parseSafetyNumber(input);
+  return parsed != null && bytesEqual(utf8Bytes(parsed), utf8Bytes(groups.join()));
+}

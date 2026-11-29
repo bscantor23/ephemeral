@@ -166,4 +166,40 @@ void main() {
       expect(bob.messaging.messagesWith(alice.id).single.status, MessageStatus.rejected);
     });
   });
+
+  group('Verificación de identidad', () {
+    test('Alice y Bob calculan el mismo número de seguridad', () async {
+      await alice.addContact(bob);
+      await bob.addContact(alice);
+      expect(await alice.messaging.safetyNumberWith(bob.id), await bob.messaging.safetyNumberWith(alice.id));
+    });
+
+    test('verificado -> la clave cambia -> alerta; aceptar deja el contacto no verificado', () async {
+      await alice.addContact(bob);
+      final before = await alice.messaging.safetyNumberWith(bob.id);
+      await alice.messaging.markVerified(bob.id);
+      expect(alice.messaging.contact(bob.id)!.status, TrustStatus.verified);
+
+      final mallory = await IdentityKeys.generate();
+      final malSpk = await SignedPrekey.generate(mallory);
+      server.bundleTamper[bob.id] = (b) => {...b, ...mallory.toRegisterFields(), ...malSpk.toUploadFields()};
+      await alice.addContact(bob);
+      expect(alice.messaging.contact(bob.id)!.status, TrustStatus.changed);
+
+      // No se puede marcar como verificado sin aceptar antes el cambio.
+      await alice.messaging.markVerified(bob.id);
+      expect(alice.messaging.contact(bob.id)!.status, TrustStatus.changed);
+
+      expect(await alice.messaging.safetyNumberWith(bob.id), isNot(before));
+      await alice.messaging.acceptNewIdentity(bob.id);
+      expect(alice.messaging.contact(bob.id)!.status, TrustStatus.unverified);
+    });
+
+    test('el estado de verificación se conserva en el almacén', () async {
+      await alice.addContact(bob);
+      await alice.messaging.markVerified(bob.id);
+      await alice.messaging.load();
+      expect(alice.messaging.contact(bob.id)!.status, TrustStatus.verified);
+    });
+  });
 }

@@ -211,4 +211,21 @@ void main() {
       expect(forged, isNot(real));
     });
   });
+
+  group('Safety number: comparación', () {
+    final groups = List.generate(12, (i) => '${i}1234'.substring(0, 5));
+
+    test('acepta el número con espacios, sin espacios o desde el QR', () {
+      expect(safetyNumberMatches(groups, groups.join(' ')), isTrue);
+      expect(safetyNumberMatches(groups, groups.join()), isTrue);
+      expect(safetyNumberMatches(groups, safetyNumberQrPayload(groups)), isTrue);
+    });
+
+    test('un dígito distinto no coincide y el texto inválido se rechaza', () {
+      final other = [...groups]..[11] = '99999';
+      expect(safetyNumberMatches(groups, other.join(' ')), isFalse);
+      expect(parseSafetyNumber('12345 6789'), isNull);
+      expect(parseSafetyNumber('hola'), isNull);
+    });
+  });
 }

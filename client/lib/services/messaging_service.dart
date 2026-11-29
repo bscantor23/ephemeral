@@ -6,6 +6,7 @@ import 'package:uuid/uuid.dart';
 import '../core/crypto/encoding.dart';
 import '../core/crypto/errors.dart';
 import '../core/crypto/identity_keys.dart';
+import '../core/crypto/safety_number.dart';
 import '../core/crypto/session.dart';
 import '../core/net/api_client.dart';
 import '../core/net/ws_client.dart';
@@ -153,6 +154,13 @@ class MessagingService extends ChangeNotifier {
     c.previousSignPub = null;
     await _vault.put(VaultStore.contacts, c.userId, c.toJson());
     notifyListeners();
+  }
+
+  /// Safety number entre el usuario local y el contacto, con la clave de
+  /// identidad que se tiene guardada para él.
+  Future<List<String>> safetyNumberWith(String peerId) {
+    final c = _contacts[peerId]!;
+    return computeSafetyNumber(account.identity.signPublicRaw, b64urlDecode(c.identitySignPub));
   }
 
   Future<void> markVerified(String peerId, {bool verified = true}) async {
