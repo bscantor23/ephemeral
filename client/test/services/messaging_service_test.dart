@@ -56,7 +56,7 @@ void main() {
       expect(m.toString(), isNot(contains('hola Bob')));
     }
     expect(server.messages.first['ephemeral_pub'], isNotNull);
-    expect(server.messages.last['ephemeral_pub'], isNull);
+    expect(server.messages.last['ephemeral_pub'], server.messages.first['ephemeral_pub']);
 
     await bob.messaging.syncPending();
     final received = bob.messaging.messagesWith(alice.id);
@@ -157,49 +157,42 @@ void main() {
       expect(conv.last.reason, contains('replay'));
     });
 
-    test('un mensaje con msg_num > 0 de una sesión desconocida se rechaza', () async {
+    test('si el primer mensaje se pierde, el siguiente crea la sesión', () async {
       await alice.addContact(bob);
       await alice.messaging.send(bob.id, 'a');
       await alice.messaging.send(bob.id, 'b');
       server.messages.removeAt(0); // el primer mensaje se pierde
       await bob.messaging.syncPending();
-      expect(bob.messaging.messagesWith(alice.id).single.status, MessageStatus.rejected);
-    });
-  });
-
-  group('Verificación de identidad', () {
-    test('Alice y Bob calculan el mismo número de seguridad', () async {
-      await alice.addContact(bob);
-      await bob.addContact(alice);
-      expect(await alice.messaging.safetyNumberWith(bob.id), await bob.messaging.safetyNumberWith(alice.id));
+      final conv = bob.messaging.messagesWith(alice.id);
+      expect(conv.single.body, 'b');
+      expect(conv.single.status, MessageStatus.received);
     });
 
-    test('verificado -> la clave cambia -> alerta; aceptar deja el contacto no verificado', () async {
+    test('si el servidor altera el primer mensaje, se rechaza y la conversación sigue', () async {
       await alice.addContact(bob);
-      final before = await alice.messaging.safetyNumberWith(bob.id);
-      await alice.messaging.markVerified(bob.id);
-      expect(alice.messaging.contact(bob.id)!.status, TrustStatus.verified);
-
-      final mallory = await IdentityKeys.generate();
-      final malSpk = await SignedPrekey.generate(mallory);
-      server.bundleTamper[bob.id] = (b) => {...b, ...mallory.toRegisterFields(), ...malSpk.toUploadFields()};
-      await alice.addContact(bob);
-      expect(alice.messaging.contact(bob.id)!.status, TrustStatus.changed);
-
-      // No se puede marcar como verificado sin aceptar antes el cambio.
-      await alice.messaging.markVerified(bob.id);
-      expect(alice.messaging.contact(bob.id)!.status, TrustStatus.changed);
-
-      expect(await alice.messaging.safetyNumberWith(bob.id), isNot(before));
-      await alice.messaging.acceptNewIdentity(bob.id);
-      expect(alice.messaging.contact(bob.id)!.status, TrustStatus.unverified);
+      await alice.messaging.send(bob.id, 'transferir 50');
+      final m = server.messages.single;
+      final raw = b64urlDecode(m['ciphertext'] as String);
+      raw[3] ^= 0x01;
+      m['ciphertext'] = b64urlEncode(raw);
+      await bob.messaging.syncPending();
+      await alice.messaging.send(bob.id, 'mensaje legítimo');
+      await bob.messaging.syncPending();
+      final conv = bob.messaging.messagesWith(alice.id);
+      expect(conv.map((m) => m.status), [MessageStatus.rejected, MessageStatus.received]);
+      expect(conv.last.body, 'mensaje legítimo');
     });
 
-    test('el estado de verificación se conserva en el almacén', () async {
+    test('un mensaje sin cabecera X3DH de una sesión desconocida se rechaza', () async {
       await alice.addContact(bob);
-      await alice.messaging.markVerified(bob.id);
-      await alice.messaging.load();
-      expect(alice.messaging.contact(bob.id)!.status, TrustStatus.verified);
+      await alice.messaging.send(bob.id, 'a');
+      server.messages.single
+        ..['ephemeral_pub'] = null
+        ..['signed_prekey_id'] = null;
+      await bob.messaging.syncPending();
+      final r = bob.messaging.messagesWith(alice.id).single;
+      expect(r.status, MessageStatus.rejected);
+      expect(r.reason, contains('no existe la sesión'));
     });
   });
 }

@@ -100,7 +100,8 @@ class OutboundSession {
   final String peerId;
   final ChainState chain;
 
-  /// Solo se envían en msg_num = 0.
+  /// Cabecera X3DH. Se envía en todos los mensajes de la sesión para que el
+  /// receptor pueda crearla aunque el primer mensaje se pierda o sea alterado.
   final String? ephemeralPub;
   final String? signedPrekeyId;
 
@@ -133,8 +134,8 @@ class OutboundSession {
       chatSessionId: chatSessionId,
       msgNum: n,
       ciphertext: b64urlEncode(ct),
-      ephemeralPub: n == 0 ? ephemeralPub : null,
-      signedPrekeyId: n == 0 ? signedPrekeyId : null,
+      ephemeralPub: ephemeralPub,
+      signedPrekeyId: signedPrekeyId,
     );
   }
 
@@ -171,7 +172,7 @@ class InboundSession {
   final String peerId;
   ChainState chain;
 
-  /// Crea la sesión a partir del primer mensaje (msg_num = 0).
+  /// Crea la sesión a partir del primer mensaje que llegue con cabecera X3DH.
   static Future<InboundSession> accept({
     required IdentityKeys me,
     required String myId,
