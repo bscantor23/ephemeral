@@ -35,3 +35,6 @@ client/pubspec.overrides.yaml
 # Temporales locales
 .temp/
 
+
+# Vectores de prueba generados (contienen claves privadas de prueba)
+client/test/crypto/generated/
