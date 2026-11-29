@@ -27,6 +27,7 @@ abstract final class VaultStore {
   static const sessions = 'sessions';
   static const contacts = 'contacts';
   static const messages = 'messages';
+  static const seen = 'seen';
 }
 
 const _checkValue = 'ephemeral-vault-v1';
