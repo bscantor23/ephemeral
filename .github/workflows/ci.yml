@@ -60,3 +60,58 @@ jobs:
           uv run python ../attacks/attack_a4_replay.py
           uv run python ../attacks/attack_a5_db_dump.py
           uv run python ../attacks/attack_a6_forward_secrecy.py
+
+  client-flutter:
+    name: Pruebas del Cliente (Flutter)
+    runs-on: ubuntu-latest
+    needs: security-gitleaks
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configurar Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.24.0"
+          channel: stable
+          cache: true
+
+      - name: Configurar uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+          enable-cache: true
+
+      - name: Generar vectores de prueba con la referencia en Python
+        run: |
+          if [ -f server/scripts/generate_test_vectors.py ]; then
+            cd server
+            uv sync --all-groups --frozen
+            uv run python scripts/generate_test_vectors.py
+          else
+            echo "Sin generador de vectores: la prueba de interoperabilidad se omite"
+          fi
+
+      - name: Dependencias
+        working-directory: client
+        run: flutter pub get
+
+      - name: Analisis estatico
+        working-directory: client
+        run: flutter analyze
+
+      - name: Compilar BoringSSL para pruebas en la VM
+        working-directory: client
+        run: flutter pub run webcrypto:setup
+
+      - name: Pruebas en la VM (incluye interoperabilidad con Python)
+        working-directory: client
+        run: flutter test
+
+      - name: Pruebas en Chrome (Web Crypto del navegador)
+        working-directory: client
+        run: flutter test --platform chrome
+
+      - name: Build web
+        working-directory: client
+        run: flutter build web --release
