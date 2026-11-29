@@ -72,17 +72,19 @@ ciphertext = base64url( AES-256-GCM(K_n, IV_n, plaintext, AAD) )   -- ct || tag(
 
 Campos de `POST /messages`:
 
-| Campo | Primer mensaje (`msg_num = 0`) | Siguientes |
-|---|---|---|
-| `recipient_id`, `chat_session_id`, `msg_num`, `ciphertext` | sí | sí |
-| `ephemeral_pub` | `EK_A` pública | `null` |
-| `signed_prekey_id` | id de la SPK de B usada | `null` |
-| `protocol_version` | `1` | `1` |
+| Campo | Valor |
+|---|---|
+| `recipient_id`, `chat_session_id`, `msg_num`, `ciphertext` | Los del mensaje |
+| `ephemeral_pub` | `EK_A` pública, **en todos los mensajes de la sesión** |
+| `signed_prekey_id` | id de la SPK de B usada, **en todos los mensajes de la sesión** |
+| `protocol_version` | `1` |
+
+La cabecera X3DH (`ephemeral_pub`, `signed_prekey_id`) se repite en cada mensaje. Si viajara solo en el primero y ese mensaje se perdiera o fuera alterado, el receptor nunca podría crear la sesión y rechazaría todos los siguientes. Repetirla cuesta unos 100 bytes por mensaje y no debilita el protocolo: la cabecera solo contiene claves públicas, y el replay y la integridad los siguen controlando la cadena y la etiqueta GCM.
 
 ## 6. Recepción
 
 1. Deduplicar por `message.id`, porque el mismo mensaje puede llegar por el WebSocket y por `GET /messages/pending`.
-2. Si la sesión no existe y `msg_num = 0`, crearla (sección 3). Si no existe y `msg_num > 0`, rechazar el mensaje.
+2. Si la sesión no existe y el mensaje trae cabecera X3DH, crearla (sección 3) y avanzar la cadena hasta `msg_num`, guardando las claves intermedias. Si no existe y no trae cabecera, rechazar el mensaje. La sesión solo se guarda si el mensaje se descifra correctamente.
 3. **Anti-replay:** si `msg_num` ya fue procesado (es ≤ al último recibido y no está entre las claves saltadas), se descarta (ataque A4).
 4. Si `msg_num` es mayor que el siguiente esperado, se avanza la cadena y se guardan las `MK` intermedias (máximo 50 por sesión). Si el salto es mayor, se rechaza.
 5. Descifrar. Si falla la etiqueta GCM (ataque A3), se descarta el mensaje y **no** se avanza el estado de la cadena.
