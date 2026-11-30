@@ -6,6 +6,7 @@ import '../../core/net/api_client.dart';
 import '../../services/messaging_service.dart';
 import '../../services/models.dart';
 import '../contacts/trust_badge.dart';
+import '../verify/verify_screen.dart';
 
 class ChatScreen extends StatefulWidget {
   const ChatScreen({super.key, required this.peerId});
@@ -68,6 +69,9 @@ class _ChatScreenState extends State<ChatScreen> {
     }
   }
 
+  void _openVerify() => Navigator.of(context)
+      .push(MaterialPageRoute(builder: (_) => VerifyScreen(peerId: widget.peerId)));
+
   void _showError(String text) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text), backgroundColor: Colors.red.shade800));
@@ -90,9 +94,17 @@ class _ChatScreenState extends State<ChatScreen> {
           Text(contact?.label ?? 'Contacto'),
           if (contact != null) TrustBadge(contact.status, showLabel: true),
         ]),
+        actions: [
+          if (contact != null)
+            IconButton(
+              icon: const Icon(Icons.qr_code_2),
+              tooltip: 'Número de seguridad',
+              onPressed: _openVerify,
+            ),
+        ],
       ),
       body: Column(children: [
-        if (changed) _IdentityChangedBanner(contact: contact!),
+        if (changed) _IdentityChangedBanner(contact: contact!, onVerify: _openVerify),
         Expanded(
           child: ListView.builder(
             controller: _scroll,
@@ -134,9 +146,10 @@ class _ChatScreenState extends State<ChatScreen> {
 }
 
 class _IdentityChangedBanner extends StatelessWidget {
-  const _IdentityChangedBanner({required this.contact});
+  const _IdentityChangedBanner({required this.contact, required this.onVerify});
 
   final Contact contact;
+  final VoidCallback onVerify;
 
   @override
   Widget build(BuildContext context) {
@@ -150,6 +163,10 @@ class _IdentityChangedBanner extends StatelessWidget {
         style: const TextStyle(color: Colors.white),
       ),
       actions: [
+        TextButton(
+          onPressed: onVerify,
+          child: const Text('Ver número de seguridad', style: TextStyle(color: Colors.white)),
+        ),
         TextButton(
           onPressed: () => context.read<MessagingService>().acceptNewIdentity(contact.userId),
           child: const Text('Aceptar nueva clave', style: TextStyle(color: Colors.white)),
