@@ -27,6 +27,11 @@ class Settings(BaseSettings):
     ENABLE_PURGE_WORKER: bool
     MESSAGE_RETENTION_MINUTES: int = 60
     PURGE_INTERVAL_SECONDS: int = 1800
+    # Simulación de servidor malicioso para demostrar los ataques A1 y A2.
+    # off | swap_spk | swap_identity. Nunca se activa con APP_ENV=production.
+    MALICIOUS_MODE: str = "off"
+    MALICIOUS_TARGET_USERNAME: str = ""
+    MALICIOUS_ATTACKER_USERNAME: str = ""
     CORS_ORIGINS: str = (
         "http://localhost:3000,http://127.0.0.1:3000,"
         "http://localhost:8000,http://127.0.0.1:8000"
