@@ -10,7 +10,7 @@ dependencies:
   flutter:
     sdk: flutter
   cupertino_icons: ^1.0.8
-  webcrypto: ^0.6.0
+  webcrypto: 0.5.8
   http: ^1.6.0
   web_socket_channel: ^3.0.3
   provider: ^6.1.5+1

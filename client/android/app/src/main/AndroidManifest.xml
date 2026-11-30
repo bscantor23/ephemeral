@@ -1,7 +1,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Necesario para hablar con la API y el WebSocket en la versión release. -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <application
-        android:label="ephemeral_client"
+        android:label="Ephemeral"
         android:name="${applicationName}"
+        android:networkSecurityConfig="@xml/network_security_config"
+        android:allowBackup="false"
         android:icon="@mipmap/ic_launcher">
         <activity
             android:name=".MainActivity"
