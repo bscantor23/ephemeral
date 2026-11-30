@@ -5,6 +5,7 @@ import '../../core/crypto/errors.dart';
 import '../../core/net/api_client.dart';
 import '../../services/messaging_service.dart';
 import '../../services/models.dart';
+import '../common/format.dart';
 import '../contacts/trust_badge.dart';
 import '../verify/verify_screen.dart';
 
@@ -20,6 +21,7 @@ class ChatScreen extends StatefulWidget {
 class _ChatScreenState extends State<ChatScreen> {
   final _input = TextEditingController();
   final _scroll = ScrollController();
+  final _focus = FocusNode();
   bool _sending = false;
 
   @override
@@ -32,6 +34,7 @@ class _ChatScreenState extends State<ChatScreen> {
   void dispose() {
     _input.dispose();
     _scroll.dispose();
+    _focus.dispose();
     super.dispose();
   }
 
@@ -65,12 +68,16 @@ class _ChatScreenState extends State<ChatScreen> {
     } on ApiException catch (e) {
       _showError(e.userMessage);
     } finally {
-      if (mounted) setState(() => _sending = false);
+      if (mounted) {
+        setState(() => _sending = false);
+        // Mantener el foco para seguir escribiendo después de enviar.
+        _focus.requestFocus();
+      }
     }
   }
 
-  void _openVerify() => Navigator.of(context)
-      .push(MaterialPageRoute(builder: (_) => VerifyScreen(peerId: widget.peerId)));
+  void _openVerify() =>
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => VerifyScreen(peerId: widget.peerId)));
 
   void _showError(String text) {
     if (!mounted) return;
@@ -86,6 +93,8 @@ class _ChatScreenState extends State<ChatScreen> {
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scroll.hasClients) _scroll.jumpTo(_scroll.position.maxScrollExtent);
+      // Lo que está en pantalla queda como leído (no hace nada si no hay nuevos).
+      if (mounted) messaging.markRead(widget.peerId);
     });
 
     return Scaffold(
@@ -106,12 +115,19 @@ class _ChatScreenState extends State<ChatScreen> {
       body: Column(children: [
         if (changed) _IdentityChangedBanner(contact: contact!, onVerify: _openVerify),
         Expanded(
-          child: ListView.builder(
-            controller: _scroll,
-            padding: const EdgeInsets.all(12),
-            itemCount: messages.length,
-            itemBuilder: (_, i) => _Bubble(messages[i]),
-          ),
+          child: messages.isEmpty
+              ? const _EmptyConversation()
+              : ListView.builder(
+                  controller: _scroll,
+                  padding: const EdgeInsets.all(12),
+                  itemCount: messages.length,
+                  itemBuilder: (_, i) {
+                    final m = messages[i];
+                    final newDay = i == 0 || !isSameDay(messages[i - 1].sentAt.toLocal(), m.sentAt.toLocal());
+                    if (!newDay) return _Bubble(m);
+                    return Column(children: [_DayHeader(m.sentAt), _Bubble(m)]);
+                  },
+                ),
         ),
         SafeArea(
           child: Padding(
@@ -120,11 +136,15 @@ class _ChatScreenState extends State<ChatScreen> {
               Expanded(
                 child: TextField(
                   controller: _input,
+                  focusNode: _focus,
+                  autofocus: true,
                   enabled: !changed,
                   minLines: 1,
                   maxLines: 4,
                   textInputAction: TextInputAction.send,
                   onSubmitted: (_) => _send(),
+                  // Sin esto, la acción "enviar" quita el foco y el siguiente mensaje no se escribe.
+                  onEditingComplete: () {},
                   decoration: InputDecoration(
                     hintText: changed ? 'Envío bloqueado: la clave cambió' : 'Mensaje cifrado',
                     border: const OutlineInputBorder(),
@@ -186,7 +206,7 @@ class _Bubble extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final mine = m.direction == MessageDirection.outgoing;
     final rejected = m.status == MessageStatus.rejected;
-    final time = TimeOfDay.fromDateTime(m.sentAt.toLocal()).format(context);
+    final time = formatTime(context, m.sentAt);
 
     final statusIcon = switch (m.status) {
       MessageStatus.sending => Icons.schedule,
@@ -229,6 +249,57 @@ class _Bubble extends StatelessWidget {
           ]),
           if (m.status == MessageStatus.failed && m.reason != null)
             Text(m.reason!, style: const TextStyle(color: Colors.redAccent, fontSize: 11)),
+        ]),
+      ),
+    );
+  }
+}
+
+class _DayHeader extends StatelessWidget {
+  const _DayHeader(this.day);
+
+  final DateTime day;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Center(
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          decoration: BoxDecoration(
+            color: theme.colorScheme.surfaceContainerHigh,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Text(formatDayHeader(day), style: theme.textTheme.labelSmall),
+        ),
+      ),
+    );
+  }
+}
+
+class _EmptyConversation extends StatelessWidget {
+  const _EmptyConversation();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Icon(Icons.lock_outline, size: 40, color: theme.colorScheme.primary),
+          const SizedBox(height: 8),
+          Text(
+            'Los mensajes de esta conversación se cifran en tu dispositivo con una clave distinta para '
+            'cada mensaje. Ni el servidor puede leerlos.',
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodySmall,
+          ),
+          const SizedBox(height: 4),
+          Text('Compara el número de seguridad (ícono QR) para verificar el contacto.',
+              textAlign: TextAlign.center, style: theme.textTheme.bodySmall),
         ]),
       ),
     );
