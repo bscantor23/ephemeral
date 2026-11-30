@@ -195,4 +195,23 @@ void main() {
       expect(r.reason, contains('no existe la sesión'));
     });
   });
+
+  test('mensajes no leídos: se cuentan al llegar y se reinician al abrir el chat', () async {
+    await alice.addContact(bob);
+    await alice.messaging.send(bob.id, 'uno');
+    await alice.messaging.send(bob.id, 'dos');
+    await bob.messaging.syncPending();
+    expect(bob.messaging.unreadCount(alice.id), 2);
+
+    await bob.messaging.markRead(alice.id);
+    expect(bob.messaging.unreadCount(alice.id), 0);
+
+    // Se conserva al volver a cargar el almacén.
+    await alice.messaging.send(bob.id, 'tres');
+    await bob.messaging.syncPending();
+    await bob.messaging.load();
+    expect(bob.messaging.unreadCount(alice.id), 1);
+    // Los mensajes propios no cuentan como no leídos.
+    expect(alice.messaging.unreadCount(bob.id), 0);
+  });
 }

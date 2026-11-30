@@ -47,6 +47,9 @@ class AccountService extends ChangeNotifier {
   UserProfile? _profile;
   DateTime? _tokenExpiresAt;
 
+  /// Paso en curso del registro o del inicio de sesión, para mostrarlo en la interfaz.
+  final progress = ValueNotifier<String?>(null);
+
   bool get isLoggedIn => _vault != null && api.token != null;
   bool sessionExpired = false;
 
@@ -62,7 +65,9 @@ class AccountService extends ChangeNotifier {
   /// inicia sesión y publica la primera signed prekey.
   Future<void> register({required String username, required String displayName, required String password}) async {
     username = normalizeUsername(username);
+    progress.value = 'Generando claves de identidad…';
     final identity = await IdentityKeys.generate();
+    progress.value = 'Registrando la cuenta…';
 
     final user = await api.register(
       username: username,
@@ -71,6 +76,7 @@ class AccountService extends ChangeNotifier {
       identityFields: identity.toRegisterFields(),
     );
 
+    progress.value = 'Protegiendo las claves con tu contraseña…';
     final vault = await Vault.create(dbFactory, username, password, iterations: pbkdf2Iterations);
     await vault.put(VaultStore.keys, 'identity', await identity.toJson());
     await vault.put(VaultStore.keys, 'profile', UserProfile.fromJson(user).toJson());
@@ -84,7 +90,15 @@ class AccountService extends ChangeNotifier {
     username = normalizeUsername(username);
     // Primero el almacén local: si las claves no están en este dispositivo no
     // tiene sentido abrir sesión en el servidor.
-    final vault = await Vault.open(dbFactory, username, password);
+    progress.value = 'Abriendo las claves locales…';
+    final Vault vault;
+    try {
+      vault = await Vault.open(dbFactory, username, password);
+    } catch (_) {
+      progress.value = null;
+      rethrow;
+    }
+    progress.value = 'Iniciando sesión…';
     try {
       final identity = await IdentityKeys.fromJson((await vault.getMap(VaultStore.keys, 'identity'))!);
       final res = await api.login(username, password);
@@ -104,9 +118,12 @@ class AccountService extends ChangeNotifier {
       sessionExpired = false;
       await vault.put(VaultStore.keys, 'profile', _profile!.toJson());
 
+      progress.value = 'Verificando la signed prekey…';
       await ensureSignedPrekey();
+      progress.value = null;
       notifyListeners();
     } catch (_) {
+      progress.value = null;
       if (_vault == null) await vault.close();
       rethrow;
     }
