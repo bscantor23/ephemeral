@@ -441,10 +441,10 @@ packages:
     dependency: "direct main"
     description:
       name: webcrypto
-      sha256: "6b43001c4110856ff7fa5e5e65e7b2d44bec1d8b54a4d84d5fa2c7622267c5c1"
+      sha256: e393b3d0b01694a8f81efecf278ed7392877130e6e7b29f578863e4f2d0b2ebd
       url: "https://pub.dev"
     source: hosted
-    version: "0.6.0"
+    version: "0.5.8"
   xdg_directories:
     dependency: transitive
     description:

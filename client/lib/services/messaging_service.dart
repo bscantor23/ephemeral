@@ -33,6 +33,9 @@ class MessagingService extends ChangeNotifier {
 
   final Map<String, Contact> _contacts = {};
   final Map<String, List<ChatMessage>> _conversations = {};
+
+  /// Cantidad de mensajes entrantes ya vistos por conversación.
+  final Map<String, int> _readCounts = {};
   StreamSubscription? _wsSub;
 
   /// Las operaciones que tocan el estado de las cadenas se hacen de a una para
@@ -88,6 +91,29 @@ class MessagingService extends ChangeNotifier {
     for (final list in _conversations.values) {
       list.sort((a, b) => a.sentAt.compareTo(b.sentAt));
     }
+    _readCounts.clear();
+    for (final e in (await _vault.all(VaultStore.sessions)).entries) {
+      if (e.key.startsWith('read:')) _readCounts[e.key.substring(5)] = e.value as int;
+    }
+    notifyListeners();
+  }
+
+  int _incomingCount(String peerId) =>
+      (_conversations[peerId] ?? const []).where((m) => m.direction == MessageDirection.incoming).length;
+
+  /// Mensajes recibidos que el usuario aún no ha visto.
+  int unreadCount(String peerId) {
+    final incoming = _incomingCount(peerId);
+    return (incoming - (_readCounts[peerId] ?? 0)).clamp(0, incoming);
+  }
+
+  /// Marca como vistos los mensajes de una conversación.
+  Future<void> markRead(String peerId) async {
+    if (!account.isLoggedIn) return;
+    final incoming = _incomingCount(peerId);
+    if (_readCounts[peerId] == incoming) return;
+    _readCounts[peerId] = incoming;
+    await _vault.put(VaultStore.sessions, 'read:$peerId', incoming);
     notifyListeners();
   }
 
@@ -98,6 +124,7 @@ class MessagingService extends ChangeNotifier {
     await ws.disconnect();
     _contacts.clear();
     _conversations.clear();
+    _readCounts.clear();
   }
 
   // ---------------------------------------------------------------- contactos
@@ -224,9 +251,6 @@ class MessagingService extends ChangeNotifier {
         } on ApiException catch (e) {
           msg.status = MessageStatus.failed;
           msg.reason = e.userMessage;
-          // Si el primer mensaje no llegó, el receptor no puede crear la sesión:
-          // se descarta para que el próximo envío haga un X3DH nuevo.
-          if (wire.msgNum == 0) await _vault.delete(VaultStore.sessions, 'out:$peerId');
         }
         await _saveMessage(msg);
         return msg;
@@ -297,7 +321,9 @@ class MessagingService extends ChangeNotifier {
     if (stored != null) {
       session = InboundSession.fromJson(stored);
     } else {
-      if (wire.msgNum != 0 || wire.ephemeralPub == null || wire.signedPrekeyId == null) {
+      // Cualquier mensaje con cabecera X3DH puede crear la sesión: si el primero
+      // se perdió o fue alterado, la conversación no queda bloqueada.
+      if (wire.ephemeralPub == null || wire.signedPrekeyId == null) {
         throw const InvalidMessageException('no existe la sesión de este mensaje');
       }
       final bundle = await _api.getBundle(wire.senderId);

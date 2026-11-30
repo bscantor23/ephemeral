@@ -149,6 +149,16 @@ class _AuthScreenState extends State<AuthScreen> {
                       padding: const EdgeInsets.only(bottom: 12),
                       child: Text(_error!, style: TextStyle(color: theme.colorScheme.error)),
                     ),
+                  if (_busy)
+                    ValueListenableBuilder<String?>(
+                      valueListenable: context.read<AccountService>().progress,
+                      builder: (_, step, __) => step == null
+                          ? const SizedBox.shrink()
+                          : Padding(
+                              padding: const EdgeInsets.only(bottom: 12),
+                              child: Text(step, textAlign: TextAlign.center, style: theme.textTheme.bodySmall),
+                            ),
+                    ),
                   FilledButton(
                     onPressed: _busy ? null : _submit,
                     child: _busy
