@@ -224,9 +224,6 @@ class MessagingService extends ChangeNotifier {
         } on ApiException catch (e) {
           msg.status = MessageStatus.failed;
           msg.reason = e.userMessage;
-          // Si el primer mensaje no llegó, el receptor no puede crear la sesión:
-          // se descarta para que el próximo envío haga un X3DH nuevo.
-          if (wire.msgNum == 0) await _vault.delete(VaultStore.sessions, 'out:$peerId');
         }
         await _saveMessage(msg);
         return msg;
@@ -297,7 +294,9 @@ class MessagingService extends ChangeNotifier {
     if (stored != null) {
       session = InboundSession.fromJson(stored);
     } else {
-      if (wire.msgNum != 0 || wire.ephemeralPub == null || wire.signedPrekeyId == null) {
+      // Cualquier mensaje con cabecera X3DH puede crear la sesión: si el primero
+      // se perdió o fue alterado, la conversación no queda bloqueada.
+      if (wire.ephemeralPub == null || wire.signedPrekeyId == null) {
         throw const InvalidMessageException('no existe la sesión de este mensaje');
       }
       final bundle = await _api.getBundle(wire.senderId);

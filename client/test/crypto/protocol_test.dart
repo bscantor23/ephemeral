@@ -119,7 +119,8 @@ void main() {
       expect((await inbound.decrypt(m0)).body, 'hola Bob');
 
       final m1 = await out.encrypt(PlainMessage('segundo', DateTime.utc(2026, 11, 29)));
-      expect(m1.ephemeralPub, isNull);
+      // La cabecera X3DH se repite en todos los mensajes de la sesión.
+      expect(m1.ephemeralPub, m0.ephemeralPub);
       expect((await inbound.decrypt(m1)).body, 'segundo');
     });
 
