@@ -1,13 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../core/crypto/encoding.dart';
 import '../../core/net/ws_client.dart';
-import '../../core/storage/vault.dart';
 import '../../services/account_service.dart';
+import '../../services/messaging_service.dart';
+import '../../services/models.dart';
+import '../chat/chat_screen.dart';
+import '../contacts/directory_screen.dart';
+import '../contacts/trust_badge.dart';
+import '../settings/settings_screen.dart';
 
-/// Pantalla temporal de la F2: muestra la sesión, las claves publicadas y el
-/// estado del WebSocket. La reemplazan los contactos y el chat en la F3.
+/// Lista de conversaciones.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -16,42 +19,37 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  Map<String, dynamic>? _spk;
+  late final MessagingService _messaging;
 
   @override
   void initState() {
     super.initState();
-    final account = context.read<AccountService>();
-    context.read<WsClient>().connect(account.token!);
-    _loadSpk();
+    _messaging = context.read<MessagingService>()..start();
   }
 
-  Future<void> _loadSpk() async {
-    final spk = await context.read<AccountService>().vault.getMap(VaultStore.keys, 'spk_current');
-    if (mounted) setState(() => _spk = spk);
+  @override
+  void dispose() {
+    // Al cerrar sesión o expirar el token se desconecta el WebSocket.
+    _messaging.stop();
+    super.dispose();
   }
 
-  Future<void> _logout() async {
-    final ws = context.read<WsClient>();
-    final account = context.read<AccountService>();
-    await ws.disconnect();
-    await account.logout();
-  }
+  void _openChat(String peerId) =>
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => ChatScreen(peerId: peerId)));
 
-  Future<void> _rotate() async {
-    await context.read<AccountService>().rotateSignedPrekey();
-    await _loadSpk();
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Signed prekey renovada')));
-    }
+  Future<void> _newChat() async {
+    final peerId = await Navigator.of(context).push<String>(
+      MaterialPageRoute(builder: (_) => const DirectoryScreen()),
+    );
+    if (peerId != null && mounted) _openChat(peerId);
   }
 
   @override
   Widget build(BuildContext context) {
-    final account = context.watch<AccountService>();
+    final account = context.read<AccountService>();
+    final messaging = context.watch<MessagingService>();
     final ws = context.read<WsClient>();
-    final theme = Theme.of(context);
-    String short(List<int> raw) => b64urlEncode(raw).substring(0, 16);
+    final peers = messaging.conversationPeers;
 
     return Scaffold(
       appBar: AppBar(
@@ -60,48 +58,54 @@ class _HomeScreenState extends State<HomeScreen> {
           StreamBuilder<WsStatus>(
             stream: ws.statusChanges,
             initialData: ws.status,
-            builder: (_, s) => Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              child: Icon(
-                Icons.circle,
-                size: 12,
-                color: s.data == WsStatus.connected ? Colors.greenAccent : Colors.orangeAccent,
-              ),
+            builder: (_, s) => Tooltip(
+              message: s.data == WsStatus.connected ? 'Conectado' : 'Sin conexión en tiempo real',
+              child: Icon(Icons.circle,
+                  size: 12, color: s.data == WsStatus.connected ? Colors.greenAccent : Colors.orangeAccent),
             ),
           ),
-          IconButton(onPressed: _logout, icon: const Icon(Icons.logout), tooltip: 'Cerrar sesión'),
+          IconButton(
+            icon: const Icon(Icons.settings),
+            tooltip: 'Ajustes',
+            onPressed: () =>
+                Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SettingsScreen())),
+          ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Text(account.profile.displayName, style: theme.textTheme.headlineSmall),
-          const SizedBox(height: 16),
-          ListTile(
-            leading: const Icon(Icons.fingerprint),
-            title: const Text('Clave de identidad (firma)'),
-            subtitle: Text('${short(account.identity.signPublicRaw)}…'),
-          ),
-          ListTile(
-            leading: const Icon(Icons.key),
-            title: const Text('Clave de identidad (acuerdo)'),
-            subtitle: Text('${short(account.identity.dhPublicRaw)}…'),
-          ),
-          ListTile(
-            leading: const Icon(Icons.vpn_key_outlined),
-            title: const Text('Signed prekey vigente'),
-            subtitle: Text(_spk == null ? '…' : 'id ${_spk!['id']}\nvence ${_spk!['expires_at']}'),
-            isThreeLine: true,
-            trailing: IconButton(onPressed: _rotate, icon: const Icon(Icons.autorenew), tooltip: 'Renovar'),
-          ),
-          if (account.tokenExpiresAt != null)
-            ListTile(
-              leading: const Icon(Icons.timer_outlined),
-              title: const Text('La sesión expira'),
-              subtitle: Text(account.tokenExpiresAt!.toLocal().toString()),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: _newChat,
+        icon: const Icon(Icons.edit),
+        label: const Text('Nuevo chat'),
+      ),
+      body: peers.isEmpty
+          ? const Center(child: Text('Aún no hay conversaciones'))
+          : ListView.separated(
+              itemCount: peers.length,
+              separatorBuilder: (_, __) => const Divider(height: 1),
+              itemBuilder: (_, i) {
+                final peerId = peers[i];
+                final c = messaging.contact(peerId);
+                final last = messaging.messagesWith(peerId).lastOrNull;
+                return ListTile(
+                  leading: CircleAvatar(child: Text((c?.label ?? '?').characters.first.toUpperCase())),
+                  title: Row(children: [
+                    Flexible(child: Text(c?.label ?? peerId.substring(0, 8), overflow: TextOverflow.ellipsis)),
+                    const SizedBox(width: 6),
+                    if (c != null) TrustBadge(c.status),
+                  ]),
+                  subtitle: Text(
+                    last == null
+                        ? '@${c?.username ?? ''}'
+                        : last.status == MessageStatus.rejected
+                            ? 'Mensaje rechazado'
+                            : last.body,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  onTap: () => _openChat(peerId),
+                );
+              },
             ),
-        ],
-      ),
     );
   }
 }

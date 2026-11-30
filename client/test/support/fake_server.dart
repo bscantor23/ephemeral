@@ -16,6 +16,9 @@ class FakeServer {
   /// Para simular un servidor malicioso que cambia la identidad en el login.
   Map<String, String>? tamperLoginIdentity;
 
+  /// Servidor malicioso: modifica el bundle que entrega para un usuario.
+  final bundleTamper = <String, Map<String, dynamic> Function(Map<String, dynamic>)>{};
+
   late final http.Client client = MockClient(_handle);
 
   http.Response _json(int status, Object? body) => http.Response(jsonEncode(body), status,
@@ -105,7 +108,7 @@ class FakeServer {
       final u = users[id];
       final pk = prekeys[id];
       if (u == null || pk == null) return _error(404, 'Bundle not found');
-      return _json(200, {
+      final bundle = {
         'user_id': id,
         'identity_sign_pub': u['identity_sign_pub'],
         'identity_dh_pub': u['identity_dh_pub'],
@@ -114,7 +117,8 @@ class FakeServer {
         'signed_prekey_pub': pk['signed_prekey_pub'],
         'signature': pk['signature'],
         'expires_at': pk['expires_at'],
-      });
+      };
+      return _json(200, bundleTamper[id]?.call(bundle) ?? bundle);
     }
 
     if (req.method == 'GET' && path == '/users') {
