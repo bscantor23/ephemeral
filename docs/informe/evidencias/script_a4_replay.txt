@@ -1,0 +1,24 @@
+======================================================================
+DEMOSTRACIÓN DE ATAQUE A4: Reenvío de Mensajes Cifrados (Replay Attack)
+======================================================================
+
+[1] Alice envía mensaje legítimo #1 a Bob:
+  * Bob procesa Mensaje #1 : 'Transferir $50 a David (Transacción 101)'
+  * Estado de Bob          : last_seen_msg_num = 1
+
+[2] Alice envía mensaje legítimo #2 a Bob:
+  * Bob procesa Mensaje #2 : 'Transferir $20 a David (Transacción 102)'
+  * Estado de Bob          : last_seen_msg_num = 2
+
+[3] ATACANTE reinyecta el Mensaje #1 capturado previamente (Replay directo):
+✅ ATAQUE DETENIDO CON ÉXITO:
+  * REPLAY DETECTADO: msg_num=1 es menor o igual al último procesado (2)
+  * El cliente detectó que el número de secuencia no es monotónicamente creciente.
+  * Consecuencia: Mensaje duplicado descartado sin procesar la transacción.
+
+[4] ATACANTE intenta engañar a Bob cambiando msg_num a 3 con el ciphertext viejo:
+✅ ATAQUE DETENIDO CON ÉXITO:
+  * La verificación del Tag AEAD falló: InvalidTag
+  * Razón: msg_num forma parte obligatoria de los Datos Asociados (AAD) autenticados.
+  * Consecuencia: El atacante no puede alterar la secuencia sin invalidar la firma GCM.
+======================================================================

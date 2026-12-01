@@ -1,0 +1,3 @@
+[MALICIOUS_MODE=swap_identity] bundle de 'bob_r4' sustituido por claves de 'mallory_r4'
+INFO:     127.0.0.1:33324 - "GET /keys/4806f464-246e-4048-84a1-6ba082b0ce04/bundle HTTP/1.1" 200 OK
+[MALICIOUS_MODE=swap_identity] bundle de 'bob' sustituido por claves de 'mallory_r4'

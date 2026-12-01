@@ -1,0 +1,18 @@
+== A4: se reinserta el último mensaje ya entregado con otro id
+You are now connected to database "ephemeral" as user "postgres".
+                  id                  | msg_num |                   left                   
+--------------------------------------+---------+------------------------------------------
+ 5f22a665-d485-4891-9d84-65c57ac92d75 |       1 | gpgpA4LMY3AYtOlZNwoe7oLT3WnidySyJHwGLi_k
+(1 row)
+
+INSERT 0 1
+
+== A4 (interfaz): se reinserta el último mensaje entregado a bob con otro id
+You are now connected to database "ephemeral" as user "postgres".
+                  id                  | msg_num |                   left                   
+--------------------------------------+---------+------------------------------------------
+ af964f23-0397-4d1d-ba9c-2db3b2f5f4ab |       1 | faGkIoSjMMyIhzdHGKxJDecWTEV92CiRGM6fKE1T
+(1 row)
+
+INSERT 0 1
+

@@ -1,0 +1,29 @@
+======================================================================
+DEMOSTRACIÓN DE ATAQUE A3: Modificación de Mensaje en Tránsito (Tamper)
+======================================================================
+
+[1] Sesión activa entre Alice y Bob (Clave derivada vía X3DH):
+  * Mensaje original de Alice : Transferir $1000 a Charlie - Autorizado por Alice
+  * Clave de sesión (32 bytes): DgYRaFQdlTYidQO2P6JY9g2K...
+
+[2] Alice cifra el mensaje con AES-256-GCM y datos asociados (AAD):
+  * Nonce (12 bytes)           : 5NhcuRQkOMunYigd
+  * Payload cifrado + Tag GCM  : 5NhcuRQkOMunYigdMU1F47ETTmZ0rmH9yJZF... (77 bytes)
+  * Datos asociados (AAD)      : 691d7e10-7072-46c9-a409-dfa491080917:44eaf937-bf7f-461f-b825-e7a61d5a7d76:1:1
+
+[3] ATACANTE intercepta el mensaje y altera bytes del texto cifrado:
+  * Byte modificado en índice  : 17
+  * Payload manipulado (tamper): 5NhcuRQkOMunYigdMU1F47HsTmZ0rmH9yJZF...
+
+[4] Bob recibe el mensaje manipulado y ejecuta descifrado AEAD:
+
+✅ ATAQUE DETENIDO CON ÉXITO:
+  * La verificación del Authentication Tag (GCM) falló: InvalidTag
+  * El cliente Bob detectó que el ciphertext fue manipulado en tránsito.
+  * Consecuencia: El payload es descartado en memoria sin llegar a la UI.
+
+[5] ATACANTE intenta alterar los datos asociados (cambiar sender_id o msg_num):
+✅ ATAQUE DETENIDO CON ÉXITO:
+  * La verificación del Tag falló al cambiar el AAD: InvalidTag
+  * Consecuencia: Nadie puede suplantar al remitente ni alterar el número de secuencia.
+======================================================================

@@ -1,0 +1,31 @@
+======================================================================
+DEMOSTRACIÓN DE ATAQUE A5: Servidor Curioso / Volcado de Base de Datos
+======================================================================
+
+[1] Simulación de los registros almacenados en la base de datos (PostgreSQL):
+  * TABLA 'users'          : 2 usuarios registrados.
+  * TABLA 'prekey_bundles' : Prekey pública de Bob disponible.
+  * TABLA 'messages'       : 1 mensaje cifrado capturado.
+    - Ciphertext opaco     : MJ9OD2eddCCvLFWBdMm7Deg538CnGA0kY4miLCS9...
+
+[2] ATACANTE intenta reconstruir la clave de sesión usando los datos del dump:
+  * El atacante tiene acceso a todas las claves públicas:
+    - IK_A (Alice DH Pub) : BIA7-JO1YwTz65Kip1vh ...
+    - IK_B (Bob DH Pub)   : BF3LF6rMyCs5NWAHUfOu ...
+    - SPK_B (Bob SPK Pub) : BDsA-D7NH3V5HY2EvIUm ...
+    - EK_A (Alice EK Pub) : BLVjZXjHkRLtLq8JWWm5 ...
+
+[3] Análisis Criptográfico de la Barrera de Seguridad:
+  * Para calcular DH1 = DH(IK_A, SPK_B), el atacante necesita 'ik_a' o 'spk_b' (privadas).
+  * Para calcular DH2 = DH(EK_A, IK_B), el atacante necesita 'ek_a' o 'ik_b' (privadas).
+  * Para calcular DH3 = DH(EK_A, SPK_B), el atacante necesita 'ek_a' o 'spk_b' (privadas).
+  * Ninguna clave privada está presente en la base de datos ni en el servidor.
+  * El problema de calcular DH(A, B) conociendo solo g^a y g^b es el problema de Diffie-Hellman Computacional (CDH).
+  * En P-256 (secp256r1), romper CDH requiere resolver el Logaritmo Discreto (ECDLP): ~2^128 operaciones.
+
+[4] Demostración práctica: El atacante intenta descifrar con clave deducida arbitraria:
+✅ ATAQUE DETENIDO CON ÉXITO:
+  * El descifrado falló: InvalidTag
+  * Sin las claves privadas locales, el texto cifrado es computacionalmente indiscernible de ruido aleatorio.
+  * Conclusión: El servidor honesto pero curioso no tiene capacidad matemática para leer los chats.
+======================================================================

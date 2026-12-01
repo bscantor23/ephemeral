@@ -1,0 +1,26 @@
+== A3: mensaje pendiente original (cabecera X3DH incluida)
+You are now connected to database "ephemeral" as user "postgres".
+                  id                  | msg_num |      ephemeral_pub       |                                                      ciphertext                                                      
+--------------------------------------+---------+--------------------------+----------------------------------------------------------------------------------------------------------------------
+ b7a02fc4-8d2c-4021-bec3-10081e647c03 |       0 | BD3xD0weolX1gDeCqRqrrRwh | Azyf_mGJTxRWb4PI3HO-OFI0CDBL7JbyZ47687aQMYdetREajW_bDQieMBmLE-Ev6Nx0jnTJCAAsI54RWGgTnzN4MmgSXTglzjvInMnjfj9LimOQkSzw
+(1 row)
+
+
+== A3: el servidor altera un caracter del ciphertext
+You are now connected to database "ephemeral" as user "postgres".
+ msg_num |                                                      ciphertext                                                      
+---------+----------------------------------------------------------------------------------------------------------------------
+       0 | Azyf_mGJTxRWb4PI3HOAOFI0CDBL7JbyZ47687aQMYdetREajW_bDQieMBmLE-Ev6Nx0jnTJCAAsI54RWGgTnzN4MmgSXTglzjvInMnjfj9LimOQkSzw
+(1 row)
+
+UPDATE 1
+
+== A3 (interfaz): mensaje pendiente para bob, alterado en la BD
+You are now connected to database "ephemeral" as user "postgres".
+ msg_num |                   left                   
+---------+------------------------------------------
+       0 | GKfNI4GhrDAPQsR4ZdtALqSbGcaWV-1LC47Mvbux
+(1 row)
+
+UPDATE 1
+

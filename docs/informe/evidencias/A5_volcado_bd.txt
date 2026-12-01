@@ -1,0 +1,36 @@
+You are now connected to database "ephemeral" as user "postgres".
+  emisor  | msg_num |                                                                 ciphertext                                                                  | inicia_x3dh | entregado 
+----------+---------+---------------------------------------------------------------------------------------------------------------------------------------------+-------------+-----------
+ alice_r4 |       0 | vHv39Vyn-iMvPM38_cMVijZf-7KgaE59340tEXvz4oEdt5DWnDnKM3UKcOjuYPK0aE4p1TkFqZXdO8jpd_9LSl4xAon4-wcLcGh4qhjzIruf9Pp0WDfA6dwwpMtro5QeCjiC        | t           | t
+ bob_r4   |       0 | mvl-zJyxn3g_f4Q2lZYhyym8Wd-Jwd-Ql086VwdSrZQvDxSanSX4rHZjmVD8HghLYoKMGlyNKEamN_yRu2wY2g9KF2V7SCqlb_uoX9Q                                     | t           | t
+ alice_r4 |       1 | QBOM03adtecyoWgBlFkZQudIrLw-95RftQ_qkcRutY4Sbc47qDAgfKvfDqKiGDOD75ahdIRnjtZldB-w73pOggOaA994hSPX82tL1DVuxYlV2iGr75wTtLCxH1-Tw0xgx43gsHt7n6Y | f           | t
+(3 rows)
+
+
+You are now connected to database "ephemeral" as user "postgres".
+  username  |                                           password_hash                                           |                                    identity_sign_pub                                    |                                     identity_dh_pub                                     
+------------+---------------------------------------------------------------------------------------------------+-----------------------------------------------------------------------------------------+-----------------------------------------------------------------------------------------
+ alice_r4   | $argon2id$v=19$m=65536,t=3,p=1$NbL/l8KOZd547oDVLtbOcA$ogWfLWODLW9CtrrmZ8TerhgMvmpFqAu5HnYTVYA2wlI | BMGUUSOE1kyBIt8Brwg7WLVabJ3boJXPJliQXT0qmRC7Yv8ZKsKWqLhebXE3dzA77TYq7xM_aNP_14Zai7Yk2gU | BLhpyiax8RXyQ9FFoLmXUgS9VVTqY1ABfHy13v-FtP9fVEmwlx8zey6WeujDjH6pWkgLX9NJPOjhZv8W9PVu-sw
+ bob_r4     | $argon2id$v=19$m=65536,t=3,p=1$hQYf5fUVA6RYtweVxYgBHA$3BIVY0Vw9Ct42M2/TW1MJlZt0+/8Nv6WuP9TzGhkwu4 | BLrQrlWWlgFoR7Mof_ZlsgoLPqK562H6izNy5t3BZDW9fAhnYwIBqi7A0pfB84FQzLxLeVvf-qcst7_Uus_dsgg | BKfCGVXodVu1MrLTRDpb8ZbwLDy_4UIZbdTotjloz_1NSXsItO4tGRiY2UJcFb0c_e3nduiSVg4FvnY6GSitmIA
+ mallory_r4 | $argon2id$v=19$m=65536,t=3,p=1$mD+Hp4+QyEfbyP7Se2sxUg$IRBlmJP5dhSU0OZqGbqO2mhg4KNAz4Zci8nIZr9s4ns | BNqEutBRSHJcDHUwkaAbLVGsN5GSrj8aC5rUZQUXANVUEE4olYoZVWt1WqORo857UhfND9O46gRnFLzjVNrO67s | BCBGQn204OcE2OKmEdCGxxd1MjDFPjmb43YJMyi9zzrz822aMwoutH_9w85k2KW2HGmo9ctjbelpFuJIzhXTjes
+(3 rows)
+
+
+You are now connected to database "ephemeral" as user "postgres".
+               user_id                |                                    signed_prekey_pub                                    |                                       signature                                        |          expires_at           
+--------------------------------------+-----------------------------------------------------------------------------------------+----------------------------------------------------------------------------------------+-------------------------------
+ 4ce42118-aac1-4ccf-851b-cc6448dc675f | BMupzyzlkXotu_JFRDvbc3xh-ZjXSV8LJHsGfn44iYug5N52Q_JpUirfFsvLuKzsjcYYtwaSwhqljmkEAw6CC8Q | F80DfnYCMJvlzF6UI75reUOw4hUPSqJapcqBCUQ6uBRSWDiNw7dtVIJt_uctvC9t6AF_jIl3srJv_VyCcz4aGA | 2026-12-06 18:51:30.461132-05
+ f837e9ad-1861-497f-bce9-20e8a887f32a | BC2dM4jLVXmZ-hDTiyIK-K-7-6sdrlkSGeNEEWwmLMOg6TASLadHXORTUcXkezlW6NJBYuzwVFoIi4ss-MfLWBs | ut2cLSKIWWGFP8Wg3D1i50D9sf6tyOj6ijoaegbjelivt2skMmnWFa-Z1VGFALRCqwslCGjD6CYMjZZNykjWCg | 2026-12-06 18:51:30.610704-05
+ faa0e437-3c06-4880-b65a-e41b1f4ce711 | BJBDJZQ_ZFS2gbwnTRYW7OUReY246sRksZpi9MhPne6LdK-0kV8X2Zvyf1jIStpBgqHi0t6IGKMo3EuAan6hL2E | jnXW5f7tLW9yDW-HcVvdjmtuhyXzKsbXC1aLaYYecDIvJnVmp6f17GnsPuI4IYjHWjmX_gLrEmFosPlYqqsTtw | 2026-12-06 18:51:30.747266-05
+(3 rows)
+
+
+You are now connected to database "ephemeral" as user "postgres".
+                            token_hash                            |          expires_at           
+------------------------------------------------------------------+-------------------------------
+ a90946e25d3a5f88072994eea66be29c3051a876f57ed88c3b0d9679cc8cd07c | 2026-11-29 19:51:30.438454-05
+ 861d8f9a9043718b019a8a03fd1e7e2d78d6c9d73351dc471774fae1a69f9604 | 2026-11-29 19:51:30.73844-05
+ 3fd0a83d23074f6f894d066d903d1f72d494e35c495b3992bc4428bcb278ad47 | 2026-11-29 19:51:30.601881-05
+(3 rows)
+
+
