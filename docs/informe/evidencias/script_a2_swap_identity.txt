@@ -1,0 +1,18 @@
+======================================================================
+DEMOSTRACIÓN DE ATAQUE A2: Sustitución de Identidad y Safety Number
+======================================================================
+
+[1] Identidades legítimas:
+  * Safety Number Original (Alice <-> Bob):
+    36805 58468 10720 57160 14566 02690 61781 23212 21040 16752 47898 52371
+
+[2] ATACANTE sustituye la identidad de Bob en el servidor (swap_identity):
+  * Safety Number con identidad sustituida:
+    23474 11667 26615 45564 37533 41508 30525 21402 30694 49740 09945 36360
+
+[3] Verificación del mecanismo de defensa:
+✅ ATAQUE DETENIDO CON ÉXITO:
+  * Los Safety Numbers NO coinciden.
+  * La aplicación del usuario detecta: 'La clave de identidad del contacto ha cambiado'.
+  * Consecuencia: Se bloquea la comunicación hasta verificar de nuevo el código QR.
+======================================================================

@@ -1,0 +1,29 @@
+======================================================================
+DEMOSTRACIÓN DE ATAQUE A6: Compromiso de Clave y Forward Secrecy
+======================================================================
+
+[1] Alice y Bob inicializan su Ratchet Simétrico tras el handshake X3DH:
+
+[2] Transmisión secuencial de mensajes con avance de clave KDF:
+  * Mensaje #1 cifrado con K1 : 'Mensaje Secreto #1: La reunión es e...'
+  * Mensaje #2 cifrado con K2 : 'Mensaje Secreto #2: El código de ac...'
+  * Mensaje #3 cifrado con K3 : 'Mensaje Secreto #3: Confirmación re...'
+
+[3] ATACANTE compromete el dispositivo en T=3 y extrae la clave activa K3:
+  * Clave K3 comprometida (32 bytes): Kc7X6xsGoy5KMvSv1IKaP5Of...
+  * El atacante interceptó previamente los payloads de Msg #1 y Msg #2 en la red.
+
+[4] ATACANTE intenta descifrar Mensaje #1 con la clave comprometida K3:
+✅ ATAQUE DETENIDO CON ÉXITO:
+  * El descifrado de Mensaje #1 falló: InvalidTag
+  * La clave K3 no es matemáticamente válida para mensajes anteriores a T=3.
+
+[5] ATACANTE intenta descifrar Mensaje #2 con la clave comprometida K3:
+✅ ATAQUE DETENIDO CON ÉXITO:
+  * El descifrado de Mensaje #2 falló: InvalidTag
+
+[6] Demostración analítica de Forward Secrecy:
+  * El ratchet KDF opera como una función hash unidireccional H(K_i) -> K_{i+1}.
+  * Invertir H(K) para recuperar K1 a partir de K3 violaría la propiedad de resistencia a la preimagen de SHA-256.
+  * Conclusión: Aunque una clave actual sea vulnerada, TODO el historial anterior permanece protegido.
+======================================================================

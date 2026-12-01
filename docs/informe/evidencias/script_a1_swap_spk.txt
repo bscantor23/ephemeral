@@ -1,0 +1,19 @@
+======================================================================
+DEMOSTRACIÓN DE ATAQUE A1: Sustitución de Signed Prekey (MITM)
+======================================================================
+
+[1] Bob genera sus claves en su dispositivo:
+  * Bob Identity Sign Pub : BF7rwzsPBWKGJYNkEC_BhL5Px4kAgbSg...
+  * Bob Prekey Legítima   : BMXQSip6UoRTka9nwB6z8KuCOFLDkrhs...
+  * Bob Firma Legítima    : -TQ9aTuIrk9BgwRcsRUqeaDQA77qP9wO...
+
+[2] ATACANTE con acceso a la BD ejecuta sustitución de prekey (swap_spk):
+  * Clave falsa inyectada : BBH4iPRaLrr0lat_FXwIYHWoArGT54rG...
+
+[3] Alice descarga el bundle y ejecuta verificación criptográfica:
+
+✅ ATAQUE DETENIDO CON ÉXITO:
+  * La verificación de firma ECDSA falló: InvalidSignature
+  * El cliente detectó que 'signed_prekey_pub' no fue firmada por la clave de identidad de Bob.
+  * Consecuencia: Alice aborta la sesión X3DH y notifica alerta de MITM.
+======================================================================
