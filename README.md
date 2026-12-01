@@ -66,6 +66,43 @@ El cliente llama a la API a través de Nginx en `/api` y abre el WebSocket en `/
 
 Las claves privadas solo existen en el navegador donde se creó la cuenta (cifradas con la contraseña). Iniciar sesión desde otro navegador no da acceso a ellas.
 
+### Demo automática en la interfaz
+
+`demo/demo_ui.py` recorre todos los casos desde la UI real con Playwright: abre dos ventanas de Chrome (Alice y Bob, lado a lado) y una franja inferior que narra cada paso y muestra lo que hay en la base de datos.
+
+```bash
+docker compose up -d --build
+uv run demo/demo_ui.py                  # pensado para grabar: tiempo de lectura en cada paso
+uv run demo/demo_ui.py --lectura 1.5    # 50 % más de tiempo para leer
+uv run demo/demo_ui.py --paso-a-paso    # al terminar cada caso espera Enter en la terminal
+uv run demo/demo_ui.py --rapido         # sin pausas
+uv run demo/demo_ui.py --sin-ataques-servidor   # omite A1/A2 (no reinicia la API)
+```
+
+Casos: registro, mensaje en tiempo real, número de seguridad y verificación, mensaje diferido, A3 (texto cifrado alterado en la base), A4 (replay de un mensaje capturado), A5 (volcado de la base), A1 y A2 (la API se reinicia con `MALICIOUS_MODE` y al final vuelve a `off`). Después de cada ataque se ejecuta también su script de `attacks/` en la terminal (A6 solo existe ahí) y al final se muestra un resumen de A1-A6. Usa el Chrome instalado en el equipo; antes de empezar borra las cuentas `alice`, `bob` y `mallory`. Si un paso falla, deja capturas en `demo/fallo/`.
+
+### Acceso desde otra red (túnel HTTPS)
+
+Para probar entre equipos que no están en la misma red se puede publicar el cliente con un túnel de Cloudflare, sin abrir puertos en el router:
+
+```bash
+docker compose up -d --build
+cloudflared tunnel --url http://localhost:3000
+```
+
+`cloudflared` imprime una URL `https://<nombre>.trycloudflare.com` que cualquiera puede abrir. Como el cliente usa rutas relativas (`/api` y `/ws`), no hay que cambiar nada: la API y el WebSocket pasan por la misma URL. La URL cambia cada vez que se reinicia el túnel y solo funciona mientras el equipo que lo ejecuta esté encendido.
+
+El cliente web necesita HTTPS fuera de `localhost`: el navegador solo expone la Web Crypto API (`crypto.subtle`) en contextos seguros, así que abrirlo por `http://<ip-de-la-red>:3000` no permite generar claves. El túnel resuelve esto porque termina TLS en Cloudflare. El contenido de los mensajes no depende de ese TLS (va cifrado extremo a extremo), pero los tokens de sesión y los metadatos sí.
+
+Para que el APK de Android use el túnel hay que compilarlo con la URL pública:
+
+```bash
+cd client
+flutter build apk --release \
+  --dart-define=API_BASE=https://<nombre>.trycloudflare.com/api \
+  --dart-define=WS_URL=wss://<nombre>.trycloudflare.com/ws
+```
+
 Para la demo de los ataques A1 y A2 con el servidor en modo malicioso, ver [`attacks/README.md`](attacks/README.md).
 
 ## Desarrollo local
